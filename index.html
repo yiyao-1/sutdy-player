@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>📚 暑假学习计划生成器</title>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
   :root {
     --bg:      #f7f5f0;
@@ -278,7 +279,8 @@
     <div id="planContent"></div>
     <div class="actions" id="planActions" style="display:none;">
       <button class="btn btn-ghost" onclick="generatePlan()">🔄 重新生成</button>
-      <button class="btn btn-primary" onclick="window.print()">🖨️ 打印</button>
+      <button class="btn btn-primary" onclick="saveAsImage()">📸 保存图片</button>
+      <button class="btn btn-ghost" onclick="window.print()">🖨️ 打印</button>
     </div>
   </div>
 
@@ -474,6 +476,33 @@
     document.getElementById('outputCard').style.display = 'block';
     document.getElementById('planActions').style.display = 'flex';
     document.getElementById('outputCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── 保存为图片 ──
+  function saveAsImage() {
+    const card = document.getElementById('outputCard');
+    const btn = document.querySelector('#planActions .btn-primary');
+    const origText = btn.textContent;
+    btn.textContent = '⏳ 生成中…';
+    btn.disabled = true;
+
+    html2canvas(card, {
+      backgroundColor: '#f7f5f0',
+      scale: 2,  // 2倍清晰度，手机上看得清
+      useCORS: true,
+    }).then(canvas => {
+      // 手机上直接触发下载
+      const link = document.createElement('a');
+      link.download = '暑假学习计划.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      btn.textContent = origText;
+      btn.disabled = false;
+    }).catch(() => {
+      alert('生成图片失败，请重试～');
+      btn.textContent = origText;
+      btn.disabled = false;
+    });
   }
 
   // ── 初始化 ──
