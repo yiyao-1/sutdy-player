@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 暑假学习计划生成器</title>
+<style>
+  :root {
+    --bg:      #f7f5f0;
+    --card:    #ffffff;
+    --text:    #2d2a24;
+    --sub:     #6b6657;
+    --accent:  #f0835b;
+    --accent2: #e06b45;
+    --border:  #e8e3db;
+    --colors:  #f0835b, #5b9ff0, #7bc87b, #f0c05b, #a78bfa, #5bc0c8, #f07b8f, #8bb8a8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #fefcf8 0%, #f4efe6 35%, #edf1f7 70%, #f7f5f0 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    color: var(--text);
+    line-height: 1.6;
+    padding: 36px 16px 80px;
+  }
+
+  .container { max-width: 680px; margin: 0 auto; }
+
+  /* ── Header ── */
+  .header { text-align: center; margin-bottom: 32px; }
+  .header .icon { font-size: 44px; margin-bottom: 2px; }
+  .header h1 { font-size: 27px; font-weight: 700; letter-spacing: -0.3px; }
+  .header p  { color: var(--sub); font-size: 14px; margin-top: 2px; }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 26px 28px 22px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.03), 0 5px 18px rgba(0,0,0,.05);
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-size: 15px; font-weight: 650; margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0;
+  }
+
+  /* ── Time row ── */
+  .time-row {
+    display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap;
+  }
+  .field {
+    display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px;
+  }
+  .field label { font-size: 13px; font-weight: 550; color: var(--sub); }
+  .field input, .field select {
+    font-size: 15px; padding: 10px 13px;
+    border: 1.5px solid var(--border); border-radius: 11px;
+    background: #fafaf7; color: var(--text); font-family: inherit;
+    outline: none; transition: border .15s, box-shadow .15s; width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,131,91,.10);
+  }
+
+  /* ── Subject cards ── */
+  #subjectList { display: flex; flex-direction: column; gap: 10px; }
+
+  .subj-row {
+    display: flex; gap: 10px; align-items: center;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #fefdfb;
+    animation: popIn .25s ease;
+    transition: border-color .15s;
+  }
+  .subj-row:focus-within { border-color: #d5cec2; }
+
+  .subj-color {
+    width: 10px; height: 36px; border-radius: 5px; flex-shrink: 0; align-self: stretch;
+  }
+
+  .subj-fields { flex: 1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .subj-fields input {
+    font-size: 14px; padding: 7px 10px;
+    border: 1px solid transparent; border-radius: 8px;
+    background: #f9f8f5; color: var(--text); font-family: inherit;
+    outline: none; transition: border .15s, background .15s;
+  }
+  .subj-fields input:focus { border-color: #d5cec2; background: #fff; }
+
+  .subj-name {
+    width: 100px; font-weight: 600; flex-shrink: 0;
+  }
+  .subj-name::placeholder { font-weight: 400; color: #c2bbab; }
+
+  .subj-problem {
+    flex: 1; min-width: 160px;
+  }
+  .subj-problem::placeholder { color: #c2bbab; }
+
+  .subj-del {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: none; background: transparent; color: #bfb9a8;
+    font-size: 18px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: color .15s, background .15s;
+  }
+  .subj-del:hover { color: #e05555; background: #fef2f2; }
+
+  @keyframes popIn {
+    from { transform: scale(.92); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  .add-row {
+    display: flex; gap: 10px; margin-top: 6px;
+  }
+  .add-row input {
+    flex: 1; font-size: 14px; padding: 9px 14px;
+    border: 1.5px dashed var(--border); border-radius: 11px;
+    background: #fdfdfc; color: var(--text); font-family: inherit;
+    outline: none; transition: border .15s;
+  }
+  .add-row input:focus { border-color: var(--accent); border-style: solid; }
+  .add-row input::placeholder { color: #c5bfb2; }
+
+  /* ── Buttons ── */
+  .btn {
+    font-size: 14px; font-weight: 600; padding: 9px 18px;
+    border-radius: 11px; border: none; cursor: pointer;
+    font-family: inherit; letter-spacing: .2px;
+    transition: transform .1s, box-shadow .15s, background .15s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(240,131,91,.28); }
+  .btn-primary:hover { background: var(--accent2); box-shadow: 0 4px 14px rgba(240,131,91,.32); }
+  .btn-ghost { background: transparent; color: var(--accent); }
+  .btn-ghost:hover { background: #fef6f2; }
+  .btn-full {
+    width: 100%; display: flex; align-items: center; justify-content: center;
+    gap: 8px; font-size: 16px; padding: 13px 24px; border-radius: 13px;
+  }
+
+  /* ── Plan table ── */
+  #outputCard { display: none; }
+  .plan-table {
+    width: 100%; border-collapse: collapse; font-size: 14px;
+  }
+  .plan-table th {
+    text-align: left; font-size: 12px; font-weight: 600; color: #aaa396;
+    text-transform: uppercase; letter-spacing: .5px;
+    padding: 0 12px 10px;
+  }
+  .plan-table td {
+    padding: 12px; vertical-align: top;
+    border-bottom: 1px solid #f3f1ec;
+  }
+  .plan-table tr:last-child td { border-bottom: none; }
+
+  .td-time {
+    white-space: nowrap; font-weight: 600; color: var(--sub);
+    width: 120px; font-variant-numeric: tabular-nums; font-family: inherit;
+  }
+  .td-subject {
+    font-weight: 650; white-space: nowrap;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .td-subject .dot-mini {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .td-problem { color: #555; line-height: 1.5; }
+
+  .break-tr td {
+    color: #c5bfb2; font-size: 13px; padding: 6px 12px;
+  }
+
+  /* ── Summary ── */
+  .plan-summary {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    padding-top: 14px; margin-top: 10px;
+    border-top: 1px solid #f3f1ec;
+    font-size: 13px; color: var(--sub);
+  }
+  .plan-summary span { display: flex; align-items: center; gap: 4px; }
+
+  .actions {
+    display: flex; gap: 10px; margin-top: 18px; justify-content: center;
+  }
+
+  /* ── Print ── */
+  @media print {
+    body { background: #fff; padding: 20px; }
+    .card { box-shadow: none; border: 1px solid #eee; break-inside: avoid; }
+    .btn, .add-row, .time-row, .actions, #inputCard, #subjectCard { display: none !important; }
+    .plan-table th { color: #888; }
+  }
+
+  @media (max-width: 500px) {
+    body { padding: 20px 8px 60px; }
+    .card { padding: 18px 14px; border-radius: 14px; }
+    .header h1 { font-size: 22px; }
+    .time-row { flex-direction: column; }
+    .subj-row { flex-wrap: wrap; }
+    .subj-fields { flex-direction: column; align-items: stretch; }
+    .subj-name { width: 100%; }
+    .plan-table td { padding: 10px 8px; }
+    .td-time { width: 90px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="icon">📚</div>
+    <h1>暑假学习计划生成器</h1>
+    <p>填好时间、科目和待解决问题，一键生成每日计划表</p>
+  </div>
+
+  <!-- ① 时间设置 -->
+  <div class="card" id="inputCard">
+    <div class="card-title"><span class="dot"></span>每日学习时间</div>
+    <div class="time-row">
+      <div class="field">
+        <label>⏰ 开始</label>
+        <input type="time" id="startTime" value="09:00">
+      </div>
+      <div class="field">
+        <label>🏁 结束</label>
+        <input type="time" id="endTime" value="17:00">
+      </div>
+      <div class="field" style="max-width:120px;">
+        <label>☕ 课间休息</label>
+        <select id="breakDuration">
+          <option value="5">5 分钟</option>
+          <option value="10" selected>10 分钟</option>
+          <option value="15">15 分钟</option>
+          <option value="20">20 分钟</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 科目 & 待解决问题 -->
+  <div class="card" id="subjectCard">
+    <div class="card-title"><span class="dot"></span>科目与待解决问题</div>
+    <div id="subjectList">
+      <!-- JS 动态生成 -->
+    </div>
+    <div class="add-row">
+      <input type="text" id="newSubjectName"
+             placeholder="输入新科目名称，按回车添加…" maxlength="16"
+             onkeydown="if(event.key==='Enter')addSubject()">
+      <button class="btn btn-ghost" onclick="addSubject()">＋ 添加科目</button>
+    </div>
+  </div>
+
+  <!-- ③ 生成按钮 -->
+  <button class="btn btn-primary btn-full" onclick="generatePlan()">
+    ✨ 生成今日计划表
+  </button>
+
+  <!-- ④ 输出：计划表 -->
+  <div class="card" id="outputCard">
+    <div class="card-title"><span class="dot"></span>📋 今日学习计划</div>
+    <div id="planContent"></div>
+    <div class="actions" id="planActions" style="display:none;">
+      <button class="btn btn-ghost" onclick="generatePlan()">🔄 重新生成</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ 打印</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const COLORS = [
+    '#f0835b','#5b9ff0','#7bc87b','#f0c05b',
+    '#a78bfa','#5bc0c8','#f07b8f','#8bb8a8'
+  ];
+  const EMOJIS = ['📖','✏️','💡','🎯','📝','🔍','🌟','💪'];
+
+  // ── 默认示例数据 ──
+  const DEFAULTS = [
+    { name: '英语', problem: '背 Unit 5 单词 + 做两篇阅读理解' },
+    { name: '数学', problem: '完成函数章节练习题  P42-P45' },
+    { name: '编程', problem: '写一个 Todo List 小项目练手' },
+  ];
+
+  // ── 渲染科目列表 ──
+  function renderSubjectRows() {
+    const list = document.getElementById('subjectList');
+    const subjects = getSubjectData();
+    list.innerHTML = '';
+
+    subjects.forEach((s, i) => {
+      const row = document.createElement('div');
+      row.className = 'subj-row';
+      row.innerHTML = `
+        <div class="subj-color" style="background:${COLORS[i % COLORS.length]};"></div>
+        <div class="subj-fields">
+          <input class="subj-name" value="${esc(s.name)}"
+                 placeholder="科目名称" maxlength="16"
+                 onchange="updateSubject(${i},'name',this.value)">
+          <input class="subj-problem" value="${esc(s.problem)}"
+                 placeholder="今天要解决什么问题？"
+                 onchange="updateSubject(${i},'problem',this.value)">
+        </div>
+        <button class="subj-del" title="删除此科目"
+                onclick="removeSubject(${i})">×</button>`;
+      list.appendChild(row);
+    });
+  }
+
+  function getSubjectData() {
+    if (!window._subjects) {
+      // 首次加载用默认值
+      window._subjects = DEFAULTS.map(d => ({ ...d }));
+    }
+    return window._subjects;
+  }
+
+  function updateSubject(index, field, value) {
+    window._subjects[index][field] = value;
+  }
+
+  function addSubject() {
+    const input = document.getElementById('newSubjectName');
+    const name = input.value.trim();
+    if (!name) return;
+
+    const subjects = getSubjectData();
+    if (subjects.length >= 8) { alert('最多 8 个科目哦～'); return; }
+
+    subjects.push({ name, problem: '' });
+    input.value = '';
+    renderSubjectRows();
+    input.focus();
+
+    // 滚动到新添加的行
+    const lastRow = document.querySelector('#subjectList .subj-row:last-child');
+    if (lastRow) lastRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function removeSubject(index) {
+    const subjects = getSubjectData();
+    if (subjects.length <= 1) { alert('至少保留一个科目～'); return; }
+    subjects.splice(index, 1);
+    renderSubjectRows();
+  }
+
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  // ── 时间工具 ──
+  function toMin(t)  { const [h,m]=t.split(':').map(Number); return h*60+m; }
+  function toStr(m)  { const h=Math.floor(m/60)%24; return String(h).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+
+  // ── 生成计划 ──
+  function generatePlan() {
+    // 从 DOM 同步最新数据
+    const nameInputs = document.querySelectorAll('#subjectList .subj-name');
+    const probInputs = document.querySelectorAll('#subjectList .subj-problem');
+    const subjects = [];
+    nameInputs.forEach((inp, i) => {
+      subjects.push({
+        name: inp.value.trim() || '未命名',
+        problem: probInputs[i] ? probInputs[i].value.trim() : '',
+      });
+    });
+    window._subjects = subjects;
+
+    if (subjects.length === 0) { alert('请至少添加一个科目！'); return; }
+
+    const startTime = document.getElementById('startTime').value;
+    const endTime   = document.getElementById('endTime').value;
+    const breakMin  = parseInt(document.getElementById('breakDuration').value);
+
+    const startMin = toMin(startTime);
+    const endMin   = toMin(endTime);
+    if (endMin <= startMin) { alert('结束时间必须晚于开始时间～'); return; }
+
+    const totalMin    = endMin - startMin;
+    const totalBreaks = (subjects.length - 1) * breakMin;
+    const studyMin    = totalMin - totalBreaks;
+
+    if (studyMin <= 0) {
+      alert('学习时间不够分配！请延长学习时段或缩短休息时间～');
+      return;
+    }
+
+    const base  = Math.floor(studyMin / subjects.length);
+    const extra = studyMin % subjects.length;
+
+    // 构建时间块
+    const blocks = [];
+    let cursor = startMin;
+
+    subjects.forEach((s, i) => {
+      const dur = base + (i < extra ? 1 : 0);
+      if (dur <= 0) return;
+      blocks.push({
+        subject: s.name,
+        problem: s.problem,
+        start: cursor,
+        end: cursor + dur,
+        duration: dur,
+        color: COLORS[i % COLORS.length],
+        emoji: EMOJIS[i % EMOJIS.length],
+      });
+      cursor += dur;
+      if (i < subjects.length - 1) {
+        blocks.push({ isBreak: true, start: cursor, end: cursor + breakMin, duration: breakMin });
+        cursor += breakMin;
+      }
+    });
+
+    // ── 渲染表格 ──
+    const studyBlocks = blocks.filter(b => !b.isBreak);
+    const totalStudy  = studyBlocks.reduce((s,b) => s + b.duration, 0);
+    const totalBreak  = blocks.filter(b => b.isBreak).reduce((s,b) => s + b.duration, 0);
+
+    let html = `<table class="plan-table">
+      <thead><tr>
+        <th>时间</th>
+        <th>科目</th>
+        <th>待解决问题</th>
+      </tr></thead>
+      <tbody>`;
+
+    blocks.forEach(b => {
+      if (b.isBreak) {
+        html += `<tr class="break-tr">
+          <td class="td-time">${toStr(b.start)} — ${toStr(b.end)}</td>
+          <td colspan="2">☕ 休息 ${b.duration} 分钟</td>
+        </tr>`;
+      } else {
+        html += `<tr>
+          <td class="td-time">${toStr(b.start)} — ${toStr(b.end)}</td>
+          <td>
+            <span class="td-subject">
+              <span class="dot-mini" style="background:${b.color};"></span>
+              ${b.emoji} ${esc(b.subject)}
+            </span>
+          </td>
+          <td class="td-problem">${b.problem ? esc(b.problem) : '<span style="color:#ccc8bb;">—</span>'}</td>
+        </tr>`;
+      }
+    });
+
+    html += `</tbody></table>`;
+
+    html += `<div class="plan-summary">
+      <span>📚 学习 ${totalStudy} 分钟（${(totalStudy/60).toFixed(1)} 小时）</span>
+      <span>☕ 休息 ${totalBreak} 分钟</span>
+      <span>📐 ${studyBlocks.length} 个科目</span>
+    </div>`;
+
+    document.getElementById('planContent').innerHTML = html;
+    document.getElementById('outputCard').style.display = 'block';
+    document.getElementById('planActions').style.display = 'flex';
+    document.getElementById('outputCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── 初始化 ──
+  renderSubjectRows();
+</script>
+
+</body>
+</html>
